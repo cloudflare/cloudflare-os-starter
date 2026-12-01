@@ -176,6 +176,15 @@ test("at a terminal, creates a private repository, then hands over to the new pr
   }]);
 });
 
+test("hands --temporary and --event-code on to the new project's init, which creates the account", async (t) => {
+  const { configured } = await scaffolding(t, {
+    replies: GH,
+    script: [["Create a private GitHub repository", false]],
+    flags: { temporary: true, eventCode: "EVT" },
+  });
+  assert.deepEqual(configured.map(({ argv }) => argv), [["init", "--event-code", "EVT"]]);
+});
+
 test("without gh, says how to add a repository by hand, and asks nothing", async (t) => {
   const { commands, configured, stderr } = await scaffolding(t, { replies: { "gh api user": { error: true } }, script: [] });
   assert.deepEqual(commands().slice(4), ["gh api user -q .login", "pnpm install"]);

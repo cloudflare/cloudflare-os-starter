@@ -35,6 +35,8 @@ Every command takes `--config <path>` (default: `deployment.jsonc` in the projec
 
 Optionally, instead of signing in, set `CLOUDFLARE_API_TOKEN` to a token with Access: Apps and Policies Edit and Access: Organizations, Identity Providers, and Groups Read (Edit, for `init` to add a One-time PIN provider), plus Read on Workers Scripts, Workers KV Storage, Workers R2 Storage, AI Gateway, Zone and DNS. `deploy` needs one or the other: before it builds, it reads each Worker it is about to deploy over, with Workers Scripts Read.
 
+With no Cloudflare credentials at all (a workshop, a first try), `--temporary` runs any command in a Cloudflare temporary preview account: wrangler creates one, or reuses the one it has cached, and `cf-os` exports its token and ID as `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` for every `cf` and `wrangler` call, with the account as `--account`. `--event-code <code>` (which implies `--temporary`) creates the account for an event's code; a cached account is reused whatever the code. `cf-os init <dir>` hands both on to the new project's own `init`, which creates the account once wrangler is installed, so `npx cf-os@latest init my-os --event-code <code>` goes from nothing to a configured project; later commands take `--temporary` again. The account is deleted when it expires unless claimed at the URL `cf-os` prints. Wrangler refuses to create one while `CLOUDFLARE_API_TOKEN` is set or it is signed in (`pnpm exec wrangler logout`). Whether a temporary account can use Cloudflare Access, which the deployment needs, is up to what Cloudflare grants it.
+
 ## Taking over a hosted instance
 
 ```sh

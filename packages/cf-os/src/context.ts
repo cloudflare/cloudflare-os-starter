@@ -35,6 +35,10 @@ export interface GlobalFlags {
   account?: string;
   /** `--profile`: the `cf` sign-in to use, passed to every `cf` call. */
   profile?: string;
+  /** `--temporary`: run in a Cloudflare temporary preview account (temporary-account.ts). */
+  temporary?: boolean;
+  /** `--event-code`: the event a new temporary account is created for. */
+  eventCode?: string;
 }
 
 /** One command's world. */

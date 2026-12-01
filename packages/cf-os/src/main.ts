@@ -38,6 +38,8 @@ const GLOBAL_OPTIONS = {
   config: { type: "string" },
   account: { type: "string" },
   profile: { type: "string" },
+  temporary: { type: "boolean" },
+  "event-code": { type: "string" },
   help: { type: "boolean", short: "h" },
 } as const satisfies ParseArgsOptionsConfig;
 
@@ -46,6 +48,10 @@ const GLOBAL_HELP = [
   "  --account <id>     Cloudflare account for init and import, ahead of the file's accountId;",
   "                     check, deploy, access and secrets refuse one other than the file's",
   "  --profile <name>   cf sign-in to use, passed to every cf call",
+  "  --temporary        run in a Cloudflare temporary preview account, created by wrangler when it",
+  "                     has none cached; needs no other credentials",
+  "  --event-code <code>",
+  "                     with --temporary: create the account for this event (implies --temporary)",
   "  -h, --help         this help",
 ];
 
@@ -454,7 +460,28 @@ export async function cli(argv: string[], deps: CliDeps): Promise<number> {
     config: values.config as string | undefined,
     account: values.account as string | undefined,
     profile: values.profile as string | undefined,
+    eventCode: values["event-code"] as string | undefined,
   };
+  flags.temporary = values.temporary === true || flags.eventCode !== undefined;
+  const eventCode = flags.eventCode;
+  // Outside a project there is no wrangler to create the account with: `init` scaffolds one and hands
+  // these flags on to its own copy, which does.
+  if (flags.temporary && root) {
+    try {
+      const { temporaryAccount } = await import("./temporary-account.ts");
+      const { account, created } = await temporaryAccount(root, eventCode, { env: deps.env });
+      // The children cf-os spawns (`cf`, `wrangler`, the build) inherit process.env, so the
+      // account's credentials go there, and the account is the one the command acts on.
+      Object.assign(process.env, { CLOUDFLARE_API_TOKEN: account.apiToken, CLOUDFLARE_ACCOUNT_ID: account.id });
+      flags.account ??= account.id;
+      deps.out.log(
+        `${created ? "Created" : "Using"} temporary account ${account.name} (${account.id}), ` +
+        `deleted ${account.expiresAt} unless claimed at ${account.claimUrl}`);
+    } catch (error) {
+      deps.out.log(`\n${spec.failure} ${(error as Error).message}`);
+      return 1;
+    }
+  }
   const ctx: Context = {
     root: root ?? deps.cwd,
     cwd: deps.cwd,

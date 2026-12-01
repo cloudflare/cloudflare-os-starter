@@ -332,13 +332,19 @@ export async function scaffold(args: CommandArgs, ctx: Context, deps: ScaffoldDe
   }
 
   // What the new project's own `cf-os init` is handed: the take-over with every flag it was given, or
-  // the account and the sign-in alone.
-  const passOn = takeOver
-    ? ["--take-over", takeOver.instance, ...handedOn(takeOver)]
-    : [
-      ...ctx.flags.account ? ["--account", ctx.flags.account] : [],
-      ...ctx.flags.profile ? ["--profile", ctx.flags.profile] : [],
-    ];
+  // the account and the sign-in alone; either way the temporary account, which only the project's
+  // copy, with wrangler installed, can create.
+  const temporary = ctx.flags.eventCode !== undefined ? ["--event-code", ctx.flags.eventCode]
+    : ctx.flags.temporary ? ["--temporary"] : [];
+  const passOn = [
+    ...takeOver
+      ? ["--take-over", takeOver.instance, ...handedOn(takeOver)]
+      : [
+        ...ctx.flags.account ? ["--account", ctx.flags.account] : [],
+        ...ctx.flags.profile ? ["--profile", ctx.flags.profile] : [],
+      ],
+    ...temporary,
+  ];
   if (!ctx.prompter) {
     if (takeOver) {
       // `--config` named a file outside the project that is being created, so it is not handed on.
